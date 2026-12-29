@@ -1,0 +1,113 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NEXA TV ADMIN</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#090909;color:#fff;font-family:Arial,sans-serif;padding:20px}
+header{text-align:center;padding:25px 0;border-bottom:1px solid #b99743}
+.logo{font-size:34px;font-weight:bold;color:#e4bd59;letter-spacing:2px}
+.sub{color:#aaa;font-size:13px;margin-top:8px}
+h2{color:#e4bd59;font-size:19px;margin-top:30px}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.card{background:#171717;border:1px solid #9c7b35;border-radius:12px;padding:18px}
+.card span{color:#aaa;font-size:13px}
+.card strong{display:block;font-size:27px;color:#e4bd59;margin-top:12px}
+input,button{width:100%;padding:14px;margin:7px 0;border-radius:8px;font-size:15px}
+input{background:#171717;border:1px solid #555;color:white}
+button{background:#d6ad4d;color:#111;border:0;font-weight:bold}
+.secondary{background:#292929;color:white}
+.subscriber{background:#171717;padding:14px;margin:10px 0;border-radius:9px;border:1px solid #444}
+.small{font-size:12px;color:#aaa}
+.active{color:#63d68b}
+.expired{color:#ff7777}
+</style>
+</head>
+<body>
+<header>
+<div class="logo">NEXA TV</div>
+<div class="sub">ADMIN CONTROL PANEL</div>
+</header>
+
+<h2>لوحة التحكم</h2>
+<div class="stats">
+<div class="card"><span>كل المشتركين</span><strong id="total">0</strong></div>
+<div class="card"><span>اشتراكات فعالة</span><strong id="active">0</strong></div>
+<div class="card"><span>اشتراكات منتهية</span><strong id="expired">0</strong></div>
+<div class="card"><span>المشروع</span><strong>TV</strong></div>
+</div>
+
+<h2>إضافة مشترك</h2>
+<input id="number" placeholder="رقم الاشتراك">
+<input id="password" placeholder="كلمة مرور المشترك">
+<label>تاريخ انتهاء الاشتراك</label>
+<input id="date" type="date">
+<button onclick="addUser()">إضافة المشترك</button>
+
+<h2>إدارة المشتركين</h2>
+<input id="search" placeholder="ابحث برقم الاشتراك" oninput="render()">
+<div id="users"></div>
+
+<script>
+let users=JSON.parse(localStorage.getItem("nexa_users")||"[]");
+
+function save(){
+localStorage.setItem("nexa_users",JSON.stringify(users));
+render();
+}
+
+function addUser(){
+let number=document.getElementById("number").value.trim();
+let password=document.getElementById("password").value;
+let date=document.getElementById("date").value;
+if(!number||!password||!date){alert("أكمل جميع البيانات");return}
+if(users.some(u=>u.number===number)){alert("رقم الاشتراك موجود");return}
+users.push({number,password,date,disabled:false});
+document.getElementById("number").value="";
+document.getElementById("password").value="";
+document.getElementById("date").value="";
+save();
+alert("تمت إضافة المشترك");
+}
+
+function render(){
+let search=document.getElementById("search").value.trim();
+let active=0,expired=0;
+let html="";
+users.forEach((u,i)=>{
+let isExpired=u.date<new Date().toISOString().slice(0,10);
+if(!isExpired&&!u.disabled)active++;
+else expired++;
+if(!u.number.includes(search))return;
+html+=`<div class="subscriber">
+<b>${u.number}</b>
+<p class="small">الانتهاء: ${u.date}</p>
+<p class="${isExpired||u.disabled?'expired':'active'}">${u.disabled?'موقوف':isExpired?'منتهي':'فعال'}</p>
+<button onclick="renew(${i})">تجديد شهر</button>
+<button class="secondary" onclick="toggle(${i})">${u.disabled?'تفعيل':'إيقاف'}</button>
+<button class="secondary" onclick="removeUser(${i})">حذف</button>
+</div>`;
+});
+document.getElementById("total").textContent=users.length;
+document.getElementById("active").textContent=active;
+document.getElementById("expired").textContent=expired;
+document.getElementById("users").innerHTML=html||"لا يوجد مشتركين";
+}
+function renew(i){
+let d=new Date(users[i].date+"T12:00:00");
+if(d<new Date())d=new Date();
+d.setMonth(d.getMonth()+1);
+users[i].date=d.toISOString().slice(0,10);
+save();
+}
+function toggle(i){users[i].disabled=!users[i].disabled;save()}
+function removeUser(i){
+if(confirm("حذف المشترك؟")){users.splice(i,1);save()}
+}
+render();
+</script>
+</body>
+</html>
